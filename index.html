@@ -36,7 +36,7 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: v
 .live { position: absolute; overflow: hidden; }
 .live canvas, .live video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .live video { object-fit: cover; touch-action: none; cursor: ew-resize; }
-.live.digital video { inset: auto; top: -8.2%; left: 50%; height: 118%; width: auto; aspect-ratio: 4 / 5; transform: translateX(-50%); object-fit: fill; }
+.live.digital canvas { cursor: ew-resize; }
 /* Pause / Play: always shown, centred just under each digital can */
 .vbtn { position: absolute; left: 50%; bottom: .2%; transform: translateX(-50%); font: 500 .74cqw/1 var(--mono); letter-spacing: .12em;
   text-transform: uppercase; color: var(--dim); background: none; border: 0; padding: .4em .6em; cursor: pointer; z-index: 1; }
@@ -73,8 +73,8 @@ body.idle .nav { opacity: 0; }
     <!-- Slides 3–5: cans as tall as the slide allows (below the title, above the page number); quote columns
          sit between the cans with their last line level with the bottom of the cans (bottom: 7.3%). -->
     <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.png?v=3" alt="Single can.">
-      <div class="live" data-kind="can" data-src="models/get-it.glb" style="left:4.38%;top:11.1%;width:26%;height:84.7%"></div>
-      <div class="live" data-kind="can" data-src="models/who-sold-out.glb" style="left:69.62%;top:11.1%;width:26%;height:84.7%"></div>
+      <div class="live" data-kind="can" data-tex="labels/get-it" data-start="0.18" style="left:4.38%;top:11.1%;width:26%;height:84.7%"></div>
+      <div class="live" data-kind="can" data-tex="labels/who-sold-out" data-start="0.18" style="left:69.62%;top:11.1%;width:26%;height:84.7%"></div>
       <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
         <h3>Get it.</h3>
         <p>Kornbluh, Immediacy, or The Style of Too Late Capitalism</p>
@@ -87,9 +87,9 @@ body.idle .nav { opacity: 0; }
       </div>
     </section>
     <section class="slide" data-n="4" aria-label="Slide 4, digital"><img src="slides/slide-4.png?v=3" alt="Digital.">
-      <div class="live digital" data-kind="video" style="left:4.38%;top:11.1%;width:26%;height:84.7%"><video data-src="video/when-will-this-expire.mp4" muted loop playsinline preload="none"></video>
+      <div class="live digital" data-kind="digital" data-tex="labels/when-will-this-expire" data-strip="0.6439" data-start="0.11" style="left:4.38%;top:11.1%;width:26%;height:84.7%">
         <button class="vbtn" aria-label="Pause the can">Pause</button></div>
-      <div class="live digital" data-kind="video" style="left:69.62%;top:11.1%;width:26%;height:84.7%"><video data-src="video/who-acquired-your-taste.mp4" muted loop playsinline preload="none"></video>
+      <div class="live digital" data-kind="digital" data-tex="labels/who-acquired-your-taste" data-strip="0.6240" data-start="0.11" style="left:69.62%;top:11.1%;width:26%;height:84.7%">
         <button class="vbtn" aria-label="Pause the can">Pause</button></div>
       <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
         <h3>When will this expire?</h3>
@@ -121,9 +121,9 @@ body.idle .nav { opacity: 0; }
     </section>
     <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible."></section>
     <nav class="nav" aria-label="Slides">
-      <button id="prev" aria-label="Previous slide">← Prev</button>
+      <button id="prev" aria-label="Previous slide">←</button>
       <span class="count" id="count">1 / 6</span>
-      <button id="next" aria-label="Next slide">Next →</button>
+      <button id="next" aria-label="Next slide">→</button>
       <span class="dot" aria-hidden="true">·</span>
       <button id="full">Full screen</button>
     </nav>
@@ -134,7 +134,6 @@ body.idle .nav { opacity: 0; }
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -148,10 +147,6 @@ function go(i) {
   requestAnimationFrame(() => typeof alignCaps === 'function' && alignCaps());
   // load this slide's cans and the next one's ahead of time (after the module has finished starting up)
   setTimeout(() => { prepare(cur); prepare(cur + 1); }, 0);
-  slides.forEach((s, k) => s.querySelectorAll('video').forEach(v => {
-    if (k === cur) { loadVideo(v).then(() => { v.currentTime = 0; if (!v.held && slides[cur] === s) v.play().catch(() => {}); }); }
-    else v.pause();
-  }));
   if (location.hash !== '#slide-' + (cur + 1)) history.replaceState(null, '', '#slide-' + (cur + 1));
 }
 const fromHash = () => { const m = /^#slide-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
@@ -177,6 +172,7 @@ go(fromHash());
 /* ---------- shared 3D setup ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SECONDS_PER_TURN = 8;
+const DIGITAL_SPEED = 0.75;          // digital labels scroll a little slower than the rendered loop
 function makeView(box) {
   const canvas = document.createElement('canvas'); box.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -210,7 +206,7 @@ function screenY(v, p) {
 function alignCaps() {
   const st = document.getElementById('stage').getBoundingClientRect(); if (!st.height) return;
   for (const s of slides) {
-    const bottoms = [...s.querySelectorAll('.live')].map(b => b._view?.bottom?.() ?? (b.classList.contains('digital') ? b.getBoundingClientRect().top + b.getBoundingClientRect().height * 0.963 : null)).filter(y => y != null);
+    const bottoms = [...s.querySelectorAll('.live')].map(b => b._view?.bottom?.()).filter(y => y != null);
     if (!bottoms.length) continue;
     const y = Math.max(...bottoms);
     s.querySelectorAll('.cap[data-align=cans]').forEach(c => c.style.bottom = ((st.bottom - y) / st.height * 100).toFixed(2) + '%');
@@ -218,27 +214,7 @@ function alignCaps() {
 }
 addEventListener('resize', () => requestAnimationFrame(alignCaps));
 
-/* ---------- single cans: full 3D, drag to turn and zoom ---------- */
-const loader = new GLTFLoader();
-const views = [];
-async function singleCan(box) {
-  const v = makeView(box);
-  const g = await loader.loadAsync(box.dataset.src);
-  const pivot = new THREE.Group(); pivot.add(g.scene); v.scene.add(pivot);
-  g.scene.traverse(o => { if (o.isMesh && o.material.metalness > 0.5) { o.material.roughness = 0.34; o.material.envMapIntensity = 1.2; } });
-  const H = 0.1222;
-  const controls = new OrbitControls(v.camera, v.canvas); controls.enableDamping = true; controls.enablePan = false;
-  controls.minDistance = 0.15; controls.maxDistance = 1.2;
-  v.frame = () => { const d = distFor(v.camera, 0.078, H, 1.12); v.camera.position.set(0, H * 0.5 + d * 0.06, d); controls.target.set(0, H * 0.5, 0); controls.update(); };
-  v.bottom = () => screenY(v, new THREE.Vector3(0, 0, 0.033));
-  v.fit();
-  let spin = 0, holding = false;
-  controls.addEventListener('start', () => holding = true); controls.addEventListener('end', () => holding = false);
-  v.update = () => controls.update();          // no auto-spin: the can stays put until someone drags it
-  views.push(v);
-}
-
-/* ---------- stacked arrays: built from each can's wrap; you can lean around a little, it always comes back to the front ---------- */
+/* ---------- the can: built here from its profile, wrapped in its label texture ---------- */
 const MM = 0.001, LY0 = 4, LY1 = 116;
 const BOTTOM = [[0, 3.6], [12, 3.3], [19, 2.2], [23.2, 0.6], [24.6, 0], [25.8, 0.25], [27.4, 1.2], [29.2, 2.5], [30.7, LY0]];
 const BODY = [[30.7, LY0], [31.8, 5.6], [32.6, 7.2], [33.0, 8.6], [33.1, 10], [33.1, 100], [32.9, 102.6], [32.2, 105.4],
@@ -249,15 +225,92 @@ const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vecto
 const bodyGeom = (() => { const g = lathe(BODY), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setY(i, (p.getY(i) / MM - LY0) / (LY1 - LY0)); uv.needsUpdate = true; return g; })();
 const bottomGeom = lathe(BOTTOM), topGeom = lathe(TOP);
+// pull tab and rivet on the lid (millimetres, like the profile)
+function pullTab() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xd9dde1, metalness: 1, roughness: 0.3 });
+  const ring = new THREE.Shape(); ring.absarc(0, 6, 5.2, 0, Math.PI * 2, false);
+  const hole = new THREE.Path(); hole.absellipse(0, 7.2, 3.1, 2.4, 0, Math.PI * 2, true); ring.holes.push(hole);
+  const body = new THREE.Shape(); body.moveTo(-6, -4); body.lineTo(6, -4); body.lineTo(5.2, 6); body.lineTo(-5.2, 6); body.closePath();
+  for (const sh of [ring, body]) {
+    const t = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.2, bevelSegments: 2 }), m);
+    t.rotation.x = -Math.PI / 2; t.position.set(0, 118.0, 4); g.add(t);
+  }
+  const rivet = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 1, 24), m); rivet.position.set(0, 118.2, 0); g.add(rivet);
+  g.scale.setScalar(MM); return g;
+}
+const TAB = pullTab();
 const silver = new THREE.MeshStandardMaterial({ color: 0xccced3, metalness: 1, roughness: 0.34, envMapIntensity: 1.2, side: THREE.DoubleSide });
 const tex = new THREE.TextureLoader();
+// A can whose label is `map` (u goes once round the can, 0.5 at the front; a Digital strip repeats CW/W of it).
+function buildCan(v, map, nrm, repeat = 1, offset = 0) {
+  for (const t of [map, nrm]) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = repeat; t.offset.x = offset; t.anisotropy = v.renderer.capabilities.getMaxAnisotropy(); }
+  map.colorSpace = THREE.SRGBColorSpace;
+  const lab = new THREE.MeshStandardMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.62, metalness: 0 });
+  const can = new THREE.Group();
+  can.add(new THREE.Mesh(bodyGeom, lab), new THREE.Mesh(bottomGeom, silver), new THREE.Mesh(topGeom, silver), TAB.clone());
+  return can;
+}
+// lights ride with the camera, so whichever side you turn to is lit from the front, the same as the start view
+function lightsFollowCamera(v, H) {
+  v.scene.add(v.camera);
+  const aimAt = new THREE.Object3D(); aimAt.position.set(0, H * 0.5, 0); v.scene.add(aimAt);
+  const rig = [[-0.6, 0.83, 0.6], [0.9, 0.13, 0.3], [0, 0.33, -1.7]];
+  v.scene.children.filter(o => o.isDirectionalLight).forEach((l, i) => { v.camera.add(l); l.position.set(...rig[i]); l.target = aimAt; });
+}
+const loadTex = base => Promise.all([tex.loadAsync(base + '-color.webp'), tex.loadAsync(base + '-normal.webp')]);
+const views = [];
+const H = 0.1222;
+
+/* ---------- single cans: drag to turn and zoom; no auto-spin ---------- */
+async function singleCan(box) {
+  const v = makeView(box);
+  const [map, nrm] = await loadTex(box.dataset.tex);
+  // the start of the message faces you: the front shows wrap position `start` (0–1)
+  v.scene.add(buildCan(v, map, nrm, 1, +box.dataset.start - 0.5));
+  lightsFollowCamera(v, H);
+  const controls = new OrbitControls(v.camera, v.canvas); controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 0.15; controls.maxDistance = 1.2;
+  v.frame = () => { const d = distFor(v.camera, 0.078, H, 1.12); v.camera.position.set(0, H * 0.5 + d * 0.06, d); controls.target.set(0, H * 0.5, 0); controls.update(); };
+  v.bottom = () => screenY(v, new THREE.Vector3(0, 0, 0.033));
+  v.fit();
+  v.update = () => controls.update();
+  views.push(v);
+}
+
+/* ---------- digital cans: the label strip scrolls round the can; Pause holds it, dragging turns it by hand ---------- */
+async function digitalCan(box) {
+  const v = makeView(box), strip = +box.dataset.strip, btn = box.querySelector('.vbtn');
+  const [map, nrm] = await loadTex(box.dataset.tex);
+  let off = +box.dataset.start - 0.5 * strip;                 // the strip starts with the message's first word at the front
+  v.scene.add(buildCan(v, map, nrm, strip, off));
+  lightsFollowCamera(v, H);
+  v.frame = () => { const d = distFor(v.camera, 0.078, H, 1.12); v.camera.position.set(0, H * 0.5 + d * 0.06, d); v.camera.lookAt(0, H * 0.5, 0); v.camera.updateMatrixWorld(); };
+  v.bottom = () => screenY(v, new THREE.Vector3(0, 0, 0.033));
+  v.fit();
+  let held = false, drag = null;
+  const setHeld = h => { held = h; btn.textContent = h ? 'Play' : 'Pause'; btn.setAttribute('aria-pressed', String(h)); btn.setAttribute('aria-label', h ? 'Play the can' : 'Pause the can'); };
+  btn.addEventListener('click', e => { e.stopPropagation(); setHeld(!held); });
+  box.addEventListener('click', e => e.stopPropagation());        // clicks on a can never change the slide
+  // dragging across the whole box turns the label about half a can's worth; dragging left moves it on
+  v.canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, off }; try { v.canvas.setPointerCapture(e.pointerId); } catch (_) {} box.classList.add('touched'); });
+  v.canvas.addEventListener('pointermove', e => { if (drag) off = drag.off - (e.clientX - drag.x) / box.getBoundingClientRect().width * strip * 0.5; });
+  const end = () => { drag = null; };
+  v.canvas.addEventListener('pointerup', end); v.canvas.addEventListener('pointercancel', end);
+  v.update = dt => {
+    if (!held && !drag && !reduce) off += dt * strip / SECONDS_PER_TURN * DIGITAL_SPEED;   // one can-width per 8 s, slowed a little
+    map.offset.x = nrm.offset.x = off;
+  };
+  views.push(v);
+}
+
+/* ---------- stacked arrays: built from each can's wrap; you can lean around a little, it always comes back to the front ---------- */
 const WALLS = { pack: { cols: 2, rows: 3 }, better: { cols: 4, rows: 2 } };
 async function wall(box) {
   const v = makeView(box), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
   const D = 66.2 * MM, P = (122.2 - 0.8) * MM;
   const jobs = [];
   for (let r = 1; r <= spec.rows; r++) for (let c = 1; c <= spec.cols; c++) {
-    jobs.push(Promise.all([tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}.jpg`), tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}-n.png`)]).then(([map, nrm]) => {
+    jobs.push(Promise.all([tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}.webp`), tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}-n.webp`)]).then(([map, nrm]) => {
       map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = v.renderer.capabilities.getMaxAnisotropy();
       const lab = new THREE.MeshStandardMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.62, metalness: 0 });
       const can = new THREE.Group();
@@ -290,45 +343,13 @@ async function wall(box) {
   views.push(v);
 }
 
-/* ---------- digital cans: looping video; Pause holds it, dragging turns the can by hand ---------- */
-// One can-width of label passes in 8 s of video, and the box shows about half the can, so dragging
-// across the whole box turns the label about 4 s worth. Dragging left moves the label on, like the turn.
-for (const box of document.querySelectorAll('.live.digital')) {
-  const v = box.querySelector('video'), btn = box.querySelector('.vbtn');
-  const setHeld = held => { v.held = held; btn.textContent = held ? 'Play' : 'Pause'; btn.setAttribute('aria-pressed', String(held));
-    btn.setAttribute('aria-label', held ? 'Play the can' : 'Pause the can'); held ? v.pause() : v.play().catch(() => {}); };
-  btn.addEventListener('click', e => { e.stopPropagation(); setHeld(!v.held); });
-  let drag = null;
-  v.addEventListener('pointerdown', e => {
-    if (!v.duration) return;
-    drag = { x: e.clientX, t: v.currentTime, wasPlaying: !v.paused }; v.pause(); try { v.setPointerCapture(e.pointerId); } catch (_) {} box.classList.add('touched');
-  });
-  v.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const w = box.getBoundingClientRect().width, d = v.duration;
-    v.currentTime = (((drag.t - (e.clientX - drag.x) / w * (SECONDS_PER_TURN / 2)) % d) + d) % d;
-  });
-  const end = () => { if (!drag) return; const resume = drag.wasPlaying && !v.held; drag = null; if (resume) v.play().catch(() => {}); };
-  v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
-  box.addEventListener('click', e => e.stopPropagation());       // clicks on a can never change the slide
-}
-
-// Videos are fetched whole and played from memory, so dragging (seeking) works on any host.
-function loadVideo(v) {
-  if (!v._fetch) v._fetch = fetch(v.dataset.src).then(r => r.blob()).then(b => {
-    v.src = URL.createObjectURL(b);
-    return new Promise(res => v.readyState >= 1 ? res() : v.addEventListener('loadedmetadata', res, { once: true }));
-  }).catch(() => { v.src = v.dataset.src; });
-  return v._fetch;
-}
-
 /* ---------- load each slide's cans only when it's (nearly) on screen ---------- */
 const pending = new Set();
 function prepare(i) {
   const s = slides[i]; if (!s || s.dataset.ready) return; s.dataset.ready = '1';
   const jobs = [...s.querySelectorAll('.live[data-kind=can]')].map(singleCan)
+    .concat([...s.querySelectorAll('.live[data-kind=digital]')].map(digitalCan))
     .concat([...s.querySelectorAll('.live[data-kind=wall]')].map(wall));
-  s.querySelectorAll('video').forEach(loadVideo);
   if (!jobs.length) return;
   pending.add(i); document.getElementById('loading').hidden = false;
   Promise.all(jobs).finally(() => { pending.delete(i); if (!pending.size) document.getElementById('loading').hidden = true; });
