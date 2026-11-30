@@ -85,7 +85,7 @@ body.idle .nav { opacity: 0; }
     <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.png?v=3" alt="Single can.">
       <div class="live" data-kind="can" data-tex="labels/get-it" data-start="0.18" style="left:4.38%;top:11.1%;width:26%;height:84.7%"><span class="vbtn label" aria-hidden="true">Drag</span></div>
       <div class="live" data-kind="can" data-tex="labels/who-sold-out" data-start="0.18" style="left:69.62%;top:11.1%;width:26%;height:84.7%"><span class="vbtn label" aria-hidden="true">Drag</span></div>
-      <button class="unrolled" style="left:33%;top:12.5%;width:16%" aria-label="Enlarge the unrolled label: get it"><img src="unrolled/get-it.webp" alt="Unrolled label: get it"></button>
+      <button class="unrolled" style="left:33%;top:12.5%;width:16%" aria-label="Enlarge the unrolled label: get it"><img src="unrolled/get-it.webp?v=2" alt="Unrolled label: get it"></button>
       <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
         <h3>Get it.</h3>
         <p>Kornbluh, Immediacy, or The Style of Too Late Capitalism</p>
@@ -297,7 +297,8 @@ function lightsFollowCamera(v, H) {
   const rig = [[-0.6, 0.83, 0.6], [0.9, 0.13, 0.3], [0, 0.33, -1.7]];
   v.scene.children.filter(o => o.isDirectionalLight).forEach((l, i) => { v.camera.add(l); l.position.set(...rig[i]); l.target = aimAt; });
 }
-const loadTex = base => Promise.all([tex.loadAsync(base + '-color.webp'), tex.loadAsync(base + '-normal.webp')]);
+const TEX_V = '?v=2';                  // bump when a label is re-rendered, so nobody sees a cached old one
+const loadTex = base => Promise.all([tex.loadAsync(base + '-color.webp' + TEX_V), tex.loadAsync(base + '-normal.webp' + TEX_V)]);
 const views = [];
 const H = 0.1222;
 
