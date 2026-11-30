@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Vulgar Sophistication: reduce, reuse, recycle. A design experiment by Evan Garvey.">
+<title>Vulgar Sophistication</title>
+<style>
+/* The deck exactly as designed (16:9 pages from the PDF), letterboxed on black; live cans sit where the placeholders were. */
+:root {
+  --bg: #000;
+  --fg: #f4f0ea;           /* the deck's cream */
+  --dim: #8d8983;
+  --line: #2b2a28;
+  --chip: rgba(18, 18, 17, .86);
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: var(--mono); }
+#deck { position: fixed; inset: 0; display: grid; place-items: center; }
+.stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; max-width: 100%; container-type: inline-size; }
+/* captions set in the deck's own type, sized to the slide (cqw = 1% of the slide's width) */
+.cap { position: absolute; color: #fff; font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; font-size: 1.2cqw; line-height: 1.25; }
+.cap h3 { margin: 0 0 1.05em; font-weight: 700; font-size: 1.04cqw; letter-spacing: -.005em; text-transform: uppercase; line-height: 1.3; }
+.cap p { margin: 0 0 .95em; }
+.cap.right { text-align: right; }
+.cap.tight { font-size: 1.1cqw; line-height: 1.22; }
+.cap.tight h3 { margin-bottom: .7em; font-size: 1cqw; }
+.cap.tight p { margin-bottom: .6em; }
+.slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+.slide.on { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+.slide > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.live { position: absolute; overflow: hidden; }
+.live canvas, .live video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.live video { object-fit: cover; touch-action: none; cursor: ew-resize; }
+.vbtn { position: absolute; top: 1.5%; right: 3%; font: 500 clamp(9px, .7vw, 12px)/1 var(--mono); letter-spacing: .04em;
+  color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: .55em .9em; cursor: pointer;
+  opacity: .0; transition: opacity .3s; }
+.live:hover .vbtn, .vbtn:focus-visible, .vbtn[aria-pressed="true"] { opacity: 1; }
+.vbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.live canvas { touch-action: none; cursor: grab; }
+.live canvas:active { cursor: grabbing; }
+.hint { position: absolute; left: 0; right: 0; bottom: 2%; text-align: center; font-size: clamp(8px, .75vw, 12px); letter-spacing: .08em;
+  color: var(--dim); pointer-events: none; transition: opacity .6s; }
+.live.touched .hint { opacity: 0; }
+
+.nav { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  display: flex; gap: 6px; align-items: center; transition: opacity .4s; }
+body.idle .nav { opacity: 0; }
+.nav button { font: 500 12px/1 var(--mono); color: var(--fg); background: var(--chip); border: 1px solid var(--line);
+  border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.nav button:hover { border-color: var(--dim); }
+.nav button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.nav .count { font-size: 12px; color: var(--dim); padding: 0 6px; font-variant-numeric: tabular-nums; }
+#loading { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  font-size: 11px; color: var(--dim); letter-spacing: .08em; }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@400;700&display=swap">
+
+</head>
+<body>
+<main id="deck" aria-live="polite">
+  <div class="stage" id="stage">
+    <section class="slide" data-n="1" aria-label="Slide 1, title"><img src="slides/slide-1.jpg" alt="Vulgar Sophistication. Reduce, reuse, recycle: design experiment. Evan Garvey, 11/30/2026."></section>
+    <section class="slide" data-n="2" aria-label="Slide 2, process and readings"><img src="slides/slide-2.jpg" alt="Process and readings: Kracauer, Schudson and Curley quotes; Reduce, Reuse, Recycle; Gerhard Richter, Tisch, 1962."></section>
+    <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.jpg" alt="Single can: Get it. Who sold out?">
+      <div class="live" data-kind="can" data-src="models/get-it.glb" style="left:4.38%;top:13.33%;width:20%;height:70.56%"><div class="hint">drag to turn</div></div>
+      <div class="live" data-kind="can" data-src="models/who-sold-out.glb" style="left:77.19%;top:13.33%;width:20%;height:70.56%"><div class="hint">drag to turn</div></div>
+    </section>
+    <section class="slide" data-n="4" aria-label="Slide 4, digital"><img src="slides/slide-4.jpg" alt="Digital: When will this expire? Who acquired your taste?">
+      <div class="live digital" data-kind="video" style="left:4.38%;top:13.33%;width:20%;height:70.56%"><video data-src="video/when-will-this-expire.mp4" muted loop playsinline preload="none"></video>
+        <div class="hint">drag to turn</div><button class="vbtn" aria-label="Pause the can">Pause</button></div>
+      <div class="live digital" data-kind="video" style="left:77.19%;top:13.33%;width:20%;height:70.56%"><video data-src="video/who-acquired-your-taste.mp4" muted loop playsinline preload="none"></video>
+        <div class="hint">drag to turn</div><button class="vbtn" aria-label="Pause the can">Pause</button></div>
+    </section>
+    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays"><img src="slides/slide-5.jpg" alt="Stacked arrays.">
+      <!-- the wide 4 × 2 wall in the wide box, the tall 2 × 3 tower in the tall box; each caption moved with its design -->
+      <div class="live" data-kind="wall" data-wall="better" style="left:4.38%;top:21.67%;width:42.81%;height:54.44%"><div class="hint">move to look around</div></div>
+      <div class="live" data-kind="wall" data-wall="pack" style="left:73.12%;top:6.67%;width:24.07%;height:70.55%"><div class="hint">move to look around</div></div>
+      <div class="cap tight" style="left:4.1%;top:77.6%;width:48.5%">
+        <h3>It doesn’t get any better than this.</h3>
+        <p>John J. Curley, ”Paranoid Styles: Warhol’s and Richter’s Conspiracy Theories of Painting”</p>
+        <p>”Campbell’s soup was a kind of double agent, an object that could simultaneously mean everything (death and survival) and nothing (mere packaging)... Everyday objects at this time could be shifting signifiers, or double agents, that could both address anxiety and keep fears at bay.”</p>
+      </div>
+      <div class="cap right" style="left:53.8%;top:23.3%;width:17.3%">
+        <h3>Are you part of the pack?</h3>
+        <p>Siegfried Kracauer, ”The Mass Ornament”</p>
+        <p>”The bearers of the ornaments are the masses... Only as parts of a mass, not as individuals who believe themselves to be formed from within, are human beings components of a pattern.”</p>
+      </div>
+    </section>
+    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg" alt="Conclusion: Jacques Rancière, Art of the Possible."></section>
+  </div>
+</main>
+<nav class="nav" aria-label="Slides">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count">1 / 6</span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="full">Full screen</button>
+</nav>
+<div id="loading">Loading cans…</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------- slides ---------- */
+const slides = [...document.querySelectorAll('.slide')], N = slides.length;
+let cur = 0;
+function go(i) {
+  cur = Math.max(0, Math.min(N - 1, i));
+  slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+  document.getElementById('count').textContent = `${cur + 1} / ${N}`;
+  // load this slide's cans and the next one's ahead of time (after the module has finished starting up)
+  setTimeout(() => { prepare(cur); prepare(cur + 1); }, 0);
+  slides.forEach((s, k) => s.querySelectorAll('video').forEach(v => {
+    if (k === cur) { loadVideo(v).then(() => { v.currentTime = 0; if (!v.held && slides[cur] === s) v.play().catch(() => {}); }); }
+    else v.pause();
+  }));
+  if (location.hash !== '#slide-' + (cur + 1)) history.replaceState(null, '', '#slide-' + (cur + 1));
+}
+const fromHash = () => { const m = /^#slide-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+addEventListener('hashchange', () => go(fromHash()));
+document.getElementById('prev').onclick = () => go(cur - 1);
+document.getElementById('next').onclick = () => go(cur + 1);
+document.getElementById('full').onclick = () => {
+  const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  p?.catch?.(() => {});
+};
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === 'Home') go(0); else if (e.key === 'End') go(N - 1);
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('full').click();
+});
+// click the slide (outside a live can) to advance; the controls hide while presenting
+document.getElementById('stage').addEventListener('click', e => { if (!e.target.closest('.live')) go(cur + 1); });
+let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
+addEventListener('pointermove', wake); wake();
+go(fromHash());
+
+/* ---------- shared 3D setup ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SECONDS_PER_TURN = 8;
+function makeView(box) {
+  const canvas = document.createElement('canvas'); box.prepend(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-0.6, 0.9, 1.1); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(0.9, 0.2, 0.8); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xdfe6ff, 0.35); rim.position.set(0, 0.4, -1.2); scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 50);
+  const v = { box, canvas, renderer, scene, camera, update: () => {} };
+  const fit = () => { const r = box.getBoundingClientRect(); if (!r.width) return;
+    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); v.frame?.(); };
+  new ResizeObserver(fit).observe(box); v.fit = fit;
+  box.addEventListener('pointerdown', () => box.classList.add('touched'));
+  return v;
+}
+// distance at which an object w × h (metres) fills the view with some margin
+function distFor(cam, w, h, margin) {
+  const vf = THREE.MathUtils.degToRad(cam.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
+  return Math.max(h / 2 / Math.tan(vf / 2), w / 2 / Math.tan(hf / 2)) * margin;
+}
+
+/* ---------- single cans: full 3D, turntable (clockwise from above) ---------- */
+const loader = new GLTFLoader();
+const views = [];
+async function singleCan(box) {
+  const v = makeView(box);
+  const g = await loader.loadAsync(box.dataset.src);
+  const pivot = new THREE.Group(); pivot.add(g.scene); v.scene.add(pivot);
+  g.scene.traverse(o => { if (o.isMesh && o.material.metalness > 0.5) { o.material.roughness = 0.34; o.material.envMapIntensity = 1.2; } });
+  const H = 0.1222;
+  const controls = new OrbitControls(v.camera, v.canvas); controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 0.15; controls.maxDistance = 1.2;
+  v.frame = () => { const d = distFor(v.camera, 0.075, H, 1.6); v.camera.position.set(0, H * 0.5 + d * 0.06, d); controls.target.set(0, H * 0.5, 0); controls.update(); };
+  v.fit();
+  let spin = 0, holding = false;
+  controls.addEventListener('start', () => holding = true); controls.addEventListener('end', () => holding = false);
+  v.update = dt => { if (!holding && !reduce) { spin -= dt * 2 * Math.PI / SECONDS_PER_TURN; pivot.rotation.y = spin; } controls.update(); };
+  views.push(v);
+}
+
+/* ---------- stacked arrays: built from each can's wrap; you can lean around a little, it always comes back to the front ---------- */
+const MM = 0.001, LY0 = 4, LY1 = 116;
+const BOTTOM = [[0, 3.6], [12, 3.3], [19, 2.2], [23.2, 0.6], [24.6, 0], [25.8, 0.25], [27.4, 1.2], [29.2, 2.5], [30.7, LY0]];
+const BODY = [[30.7, LY0], [31.8, 5.6], [32.6, 7.2], [33.0, 8.6], [33.1, 10], [33.1, 100], [32.9, 102.6], [32.2, 105.4],
+              [31.0, 108.2], [29.6, 111.0], [28.4, 113.6], [27.6, LY1]];
+const TOP = [[27.6, LY1], [27.7, 117.6], [28.3, 119.2], [28.4, 120.4], [28.0, 121.4], [27.3, 121.9], [26.6, 121.4],
+             [26.3, 120.2], [26.2, 118.4], [25.4, 117.9], [20, 117.7], [0, 117.6]];
+const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * MM, y * MM)), 96, Math.PI, Math.PI * 2);
+const bodyGeom = (() => { const g = lathe(BODY), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setY(i, (p.getY(i) / MM - LY0) / (LY1 - LY0)); uv.needsUpdate = true; return g; })();
+const bottomGeom = lathe(BOTTOM), topGeom = lathe(TOP);
+const silver = new THREE.MeshStandardMaterial({ color: 0xccced3, metalness: 1, roughness: 0.34, envMapIntensity: 1.2, side: THREE.DoubleSide });
+const tex = new THREE.TextureLoader();
+const WALLS = { pack: { cols: 2, rows: 3 }, better: { cols: 4, rows: 2 } };
+async function wall(box) {
+  const v = makeView(box), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
+  const D = 66.2 * MM, P = (122.2 - 0.8) * MM;
+  const jobs = [];
+  for (let r = 1; r <= spec.rows; r++) for (let c = 1; c <= spec.cols; c++) {
+    jobs.push(Promise.all([tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}.jpg`), tex.loadAsync(`walls/${box.dataset.wall}-${r}-${c}-n.png`)]).then(([map, nrm]) => {
+      map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = v.renderer.capabilities.getMaxAnisotropy();
+      const lab = new THREE.MeshStandardMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.62, metalness: 0 });
+      const can = new THREE.Group();
+      can.add(new THREE.Mesh(bodyGeom, lab), new THREE.Mesh(bottomGeom, silver), new THREE.Mesh(topGeom, silver));
+      can.position.set((c - 1 - (spec.cols - 1) / 2) * D, (spec.rows - r) * P, 0);
+      grp.add(can);
+    }));
+  }
+  await Promise.all(jobs);
+  const Wd = spec.cols * D, Ht = (spec.rows - 1) * P + 122.2 * MM, target = new THREE.Vector3(0, Ht / 2, 0);
+  let dist = 1;
+  v.frame = () => { dist = distFor(v.camera, Wd, Ht, 1.12); };
+  v.fit();
+  // look-around: the pointer leans the view up to ±14° sideways and ±7° up/down; it eases back to straight on
+  let tx = 0, ty = 0, ax = 0, ay = 0, drag = null;
+  const lean = (e) => { const r = box.getBoundingClientRect();
+    tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)); ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1)); };
+  v.canvas.addEventListener('pointermove', e => { if (!drag) lean(e); else { tx = Math.max(-1, Math.min(1, drag.tx + (e.clientX - drag.x) / 220)); ty = Math.max(-1, Math.min(1, drag.ty + (e.clientY - drag.y) / 220)); } });
+  v.canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, tx, ty }; v.canvas.setPointerCapture(e.pointerId); });
+  const release = () => { drag = null; tx = 0; ty = 0; };
+  v.canvas.addEventListener('pointerup', release); v.canvas.addEventListener('pointerleave', () => { if (!drag) { tx = 0; ty = 0; } });
+  v.update = dt => {
+    const k = 1 - Math.exp(-dt * 4); ax += (tx - ax) * k; ay += (ty - ay) * k;
+    const yaw = -ax * THREE.MathUtils.degToRad(14), pitch = ay * THREE.MathUtils.degToRad(7);
+    v.camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+    v.camera.lookAt(target);
+  };
+  views.push(v);
+}
+
+/* ---------- digital cans: looping video; Pause holds it, dragging turns the can by hand ---------- */
+// One can-width of label passes in 8 s of video, and the box shows about half the can, so dragging
+// across the whole box turns the label about 4 s worth. Dragging left moves the label on, like the turn.
+for (const box of document.querySelectorAll('.live.digital')) {
+  const v = box.querySelector('video'), btn = box.querySelector('.vbtn');
+  const setHeld = held => { v.held = held; btn.textContent = held ? 'Play' : 'Pause'; btn.setAttribute('aria-pressed', String(held));
+    btn.setAttribute('aria-label', held ? 'Play the can' : 'Pause the can'); held ? v.pause() : v.play().catch(() => {}); };
+  btn.addEventListener('click', e => { e.stopPropagation(); setHeld(!v.held); });
+  let drag = null;
+  v.addEventListener('pointerdown', e => {
+    if (!v.duration) return;
+    drag = { x: e.clientX, t: v.currentTime, wasPlaying: !v.paused }; v.pause(); try { v.setPointerCapture(e.pointerId); } catch (_) {} box.classList.add('touched');
+  });
+  v.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const w = box.getBoundingClientRect().width, d = v.duration;
+    v.currentTime = (((drag.t - (e.clientX - drag.x) / w * (SECONDS_PER_TURN / 2)) % d) + d) % d;
+  });
+  const end = () => { if (!drag) return; const resume = drag.wasPlaying && !v.held; drag = null; if (resume) v.play().catch(() => {}); };
+  v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+  box.addEventListener('click', e => e.stopPropagation());       // clicks on a can never change the slide
+}
+
+// Videos are fetched whole and played from memory, so dragging (seeking) works on any host.
+function loadVideo(v) {
+  if (!v._fetch) v._fetch = fetch(v.dataset.src).then(r => r.blob()).then(b => {
+    v.src = URL.createObjectURL(b);
+    return new Promise(res => v.readyState >= 1 ? res() : v.addEventListener('loadedmetadata', res, { once: true }));
+  }).catch(() => { v.src = v.dataset.src; });
+  return v._fetch;
+}
+
+/* ---------- load each slide's cans only when it's (nearly) on screen ---------- */
+const pending = new Set();
+function prepare(i) {
+  const s = slides[i]; if (!s || s.dataset.ready) return; s.dataset.ready = '1';
+  const jobs = [...s.querySelectorAll('.live[data-kind=can]')].map(singleCan)
+    .concat([...s.querySelectorAll('.live[data-kind=wall]')].map(wall));
+  s.querySelectorAll('video').forEach(loadVideo);
+  if (!jobs.length) return;
+  pending.add(i); document.getElementById('loading').hidden = false;
+  Promise.all(jobs).finally(() => { pending.delete(i); if (!pending.size) document.getElementById('loading').hidden = true; });
+}
+prepare(cur); prepare(cur + 1);
+document.getElementById('loading').hidden = !pending.size;
+
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  for (const v of views) {
+    if (!v.box.closest('.slide').classList.contains('on')) continue;   // only the slide on screen renders
+    v.update(dt); v.renderer.render(v.scene, v.camera);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
