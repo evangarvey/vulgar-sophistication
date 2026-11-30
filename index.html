@@ -25,6 +25,7 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: v
 .cap { position: absolute; color: #fff; font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; font-size: 1.2cqw; line-height: 1.25; }
 .cap h3 { margin: 0 0 1.05em; font-weight: 700; font-size: 1.04cqw; letter-spacing: -.005em; text-transform: uppercase; line-height: 1.3; }
 .cap p { margin: 0 0 .95em; }
+.cap p:last-child { margin-bottom: 0; }
 .cap.right { text-align: right; }
 .cap.tight { font-size: 1.1cqw; line-height: 1.22; }
 .cap.tight h3 { margin-bottom: .7em; font-size: 1cqw; }
@@ -35,10 +36,12 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: v
 .live { position: absolute; overflow: hidden; }
 .live canvas, .live video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .live video { object-fit: cover; touch-action: none; cursor: ew-resize; }
-.vbtn { position: absolute; top: 1.5%; right: 3%; font: 500 clamp(9px, .7vw, 12px)/1 var(--mono); letter-spacing: .04em;
-  color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: .55em .9em; cursor: pointer;
-  opacity: .0; transition: opacity .3s; }
-.live:hover .vbtn, .vbtn:focus-visible, .vbtn[aria-pressed="true"] { opacity: 1; }
+.live.digital video { inset: auto; top: -8.2%; left: 50%; height: 118%; width: auto; aspect-ratio: 4 / 5; transform: translateX(-50%); object-fit: fill; }
+/* Pause / Play: always shown, centred just under each digital can */
+.vbtn { position: absolute; left: 50%; bottom: .2%; transform: translateX(-50%); font: 500 .74cqw/1 var(--mono); letter-spacing: .12em;
+  text-transform: uppercase; color: var(--dim); background: none; border: 0; padding: .4em .6em; cursor: pointer; z-index: 1; }
+.vbtn:hover, .vbtn[aria-pressed="true"] { color: var(--fg); }
+.vbtn:focus-visible, .vbtn[aria-pressed="true"] { opacity: 1; }
 .vbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .live canvas { touch-action: none; cursor: grab; }
 .live canvas:active { cursor: grabbing; }
@@ -46,14 +49,15 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: v
   color: var(--dim); pointer-events: none; transition: opacity .6s; }
 .live.touched .hint { opacity: 0; }
 
-.nav { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  display: flex; gap: 6px; align-items: center; transition: opacity .4s; }
+/* slide controls: centred in the slide's bottom margin, on the page number's line (it sits at about 97.6% of the slide) */
+.nav { position: absolute; left: 50%; bottom: 1.15%; transform: translateX(-50%); display: flex; gap: 1.1cqw; align-items: center;
+  font: 500 .74cqw/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; transition: opacity .4s; z-index: 2; }
 body.idle .nav { opacity: 0; }
-.nav button { font: 500 12px/1 var(--mono); color: var(--fg); background: var(--chip); border: 1px solid var(--line);
-  border-radius: 999px; padding: 8px 12px; cursor: pointer; }
-.nav button:hover { border-color: var(--dim); }
-.nav button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.nav .count { font-size: 12px; color: var(--dim); padding: 0 6px; font-variant-numeric: tabular-nums; }
+.nav button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--dim); background: none; border: 0; padding: .4em .2em; cursor: pointer; }
+.nav button:hover { color: var(--fg); }
+.nav button:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; color: var(--fg); }
+.nav .count { color: var(--fg); font-variant-numeric: tabular-nums; }
+.nav .dot { color: var(--line); }
 #loading { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   font-size: 11px; color: var(--dim); letter-spacing: .08em; }
 @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
@@ -64,42 +68,67 @@ body.idle .nav { opacity: 0; }
 <body>
 <main id="deck" aria-live="polite">
   <div class="stage" id="stage">
-    <section class="slide" data-n="1" aria-label="Slide 1, title"><img src="slides/slide-1.jpg" alt="Vulgar Sophistication. Reduce, reuse, recycle: design experiment. Evan Garvey, 11/30/2026."></section>
-    <section class="slide" data-n="2" aria-label="Slide 2, process and readings"><img src="slides/slide-2.jpg" alt="Process and readings: Kracauer, Schudson and Curley quotes; Reduce, Reuse, Recycle; Gerhard Richter, Tisch, 1962."></section>
-    <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.png" alt="Single can: Get it. Who sold out?">
-      <div class="live" data-kind="can" data-src="models/get-it.glb" style="left:4.38%;top:13.33%;width:20%;height:70.56%"><div class="hint">drag to turn</div></div>
-      <div class="live" data-kind="can" data-src="models/who-sold-out.glb" style="left:77.19%;top:13.33%;width:20%;height:70.56%"><div class="hint">drag to turn</div></div>
+    <section class="slide" data-n="1" aria-label="Slide 1, title"><img src="slides/slide-1.jpg?v=3" alt="Vulgar Sophistication. Reduce, reuse, recycle: design experiment. Evan Garvey, 11/30/2026."></section>
+    <section class="slide" data-n="2" aria-label="Slide 2, process and readings"><img src="slides/slide-2.jpg?v=3" alt="Process and readings: Kracauer, Schudson and Curley quotes; Reduce, Reuse, Recycle; Gerhard Richter, Tisch, 1962."></section>
+    <!-- Slides 3–5: cans as tall as the slide allows (below the title, above the page number); quote columns
+         sit between the cans with their last line level with the bottom of the cans (bottom: 7.3%). -->
+    <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.png?v=3" alt="Single can.">
+      <div class="live" data-kind="can" data-src="models/get-it.glb" style="left:4.38%;top:11.1%;width:26%;height:84.7%"></div>
+      <div class="live" data-kind="can" data-src="models/who-sold-out.glb" style="left:69.62%;top:11.1%;width:26%;height:84.7%"></div>
+      <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
+        <h3>Get it.</h3>
+        <p>Kornbluh, Immediacy, or The Style of Too Late Capitalism</p>
+        <p>“A painting isn’t an efficient way to send a message or achieve a goal, but beholding its inefficient indirection can stimulate thought. In the current climate, though, art renounces its own project of mediation... Short-circuiting allusion, a pressure throbs: get it.”</p>
+      </div>
+      <div class="cap right" data-align="cans" style="left:51%;bottom:7.3%;width:16%">
+        <h3>Who sold out?</h3>
+        <p>Alison and Peter Smithson, ”But Today We Collect Ads”</p>
+        <p>“Advertising has become respectable in its own right and is beating the fine arts at their old game. We cannot ignore the fact that one of the traditional functions of fine art, the definition of what is fine and desirable for the ruling class, and therefore ultimately that which is desired by all society, has now been taken over by the ad-man.”</p>
+      </div>
     </section>
-    <section class="slide" data-n="4" aria-label="Slide 4, digital"><img src="slides/slide-4.png" alt="Digital: When will this expire? Who acquired your taste?">
-      <div class="live digital" data-kind="video" style="left:4.38%;top:13.33%;width:20%;height:70.56%"><video data-src="video/when-will-this-expire.mp4" muted loop playsinline preload="none"></video>
-        <div class="hint">drag to turn</div><button class="vbtn" aria-label="Pause the can">Pause</button></div>
-      <div class="live digital" data-kind="video" style="left:77.19%;top:13.33%;width:20%;height:70.56%"><video data-src="video/who-acquired-your-taste.mp4" muted loop playsinline preload="none"></video>
-        <div class="hint">drag to turn</div><button class="vbtn" aria-label="Pause the can">Pause</button></div>
+    <section class="slide" data-n="4" aria-label="Slide 4, digital"><img src="slides/slide-4.png?v=3" alt="Digital.">
+      <div class="live digital" data-kind="video" style="left:4.38%;top:11.1%;width:26%;height:84.7%"><video data-src="video/when-will-this-expire.mp4" muted loop playsinline preload="none"></video>
+        <button class="vbtn" aria-label="Pause the can">Pause</button></div>
+      <div class="live digital" data-kind="video" style="left:69.62%;top:11.1%;width:26%;height:84.7%"><video data-src="video/who-acquired-your-taste.mp4" muted loop playsinline preload="none"></video>
+        <button class="vbtn" aria-label="Pause the can">Pause</button></div>
+      <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
+        <h3>When will this expire?</h3>
+        <p>Mark Fisher:</p>
+        <p>It’s easier to imagine the end of the world than the end of capitalism.</p>
+        <p>Curley, “Socialist Realism and Richter’s Third Way”</p>
+        <p>“...both use the encryption of myth to naturalize ideology. The body of Lenin, the ultimate embodiment of the revolution on view in Red Square, was therefore never allowed to decompose.”</p>
+      </div>
+      <div class="cap right" data-align="cans" style="left:51%;bottom:7.3%;width:16%">
+        <h3>Who acquired your taste?</h3>
+        <p>Ben Davis, “AI Aesthetics and Capitalism,” Art in the After-Culture</p>
+        <p>“Ideally you just get a selection of perpetually ’good enough’ options. Taste is not something you cultivate through a process of education and experiment. It is something that happens to you.”</p>
+      </div>
     </section>
-    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays"><img src="slides/slide-5.png" alt="Stacked arrays.">
-      <!-- the wide 4 × 2 wall in the wide box, the tall 2 × 3 tower in the tall box; each caption moved with its design -->
-      <div class="live" data-kind="wall" data-wall="better" style="left:4.38%;top:21.67%;width:42.81%;height:54.44%"><div class="hint">move to look around</div></div>
-      <div class="live" data-kind="wall" data-wall="pack" style="left:73.12%;top:6.67%;width:24.07%;height:70.55%"><div class="hint">move to look around</div></div>
-      <div class="cap tight" style="left:4.1%;top:77.6%;width:48.5%">
+    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays"><img src="slides/slide-5.png?v=3" alt="Stacked arrays.">
+      <!-- the wide 4 × 2 wall with its caption underneath; the tall 2 × 3 tower full height, its caption level with its bottom -->
+      <div class="live" data-kind="wall" data-wall="better" style="left:4.38%;top:11.1%;width:40.4%;height:62.3%"></div>
+      <div class="live" data-kind="wall" data-wall="pack" style="left:77.9%;top:11.1%;width:17.7%;height:80.5%"></div>
+      <div class="cap tight" style="left:4.38%;top:74.6%;width:48.5%">
         <h3>It doesn’t get any better than this.</h3>
         <p>John J. Curley, ”Paranoid Styles: Warhol’s and Richter’s Conspiracy Theories of Painting”</p>
         <p>”Campbell’s soup was a kind of double agent, an object that could simultaneously mean everything (death and survival) and nothing (mere packaging)... Everyday objects at this time could be shifting signifiers, or double agents, that could both address anxiety and keep fears at bay.”</p>
       </div>
-      <div class="cap right" style="left:53.8%;top:23.3%;width:17.3%">
+      <div class="cap right" data-align="cans" style="left:56.6%;bottom:5.8%;width:19%">
         <h3>Are you part of the pack?</h3>
         <p>Siegfried Kracauer, ”The Mass Ornament”</p>
         <p>”The bearers of the ornaments are the masses... Only as parts of a mass, not as individuals who believe themselves to be formed from within, are human beings components of a pattern.”</p>
       </div>
     </section>
-    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg" alt="Conclusion: Jacques Rancière, Art of the Possible."></section>
+    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible."></section>
+    <nav class="nav" aria-label="Slides">
+      <button id="prev" aria-label="Previous slide">← Prev</button>
+      <span class="count" id="count">1 / 6</span>
+      <button id="next" aria-label="Next slide">Next →</button>
+      <span class="dot" aria-hidden="true">·</span>
+      <button id="full">Full screen</button>
+    </nav>
   </div>
 </main>
-<nav class="nav" aria-label="Slides">
-  <button id="prev" aria-label="Previous slide">←</button>
-  <span class="count" id="count">1 / 6</span>
-  <button id="next" aria-label="Next slide">→</button>
-  <button id="full">Full screen</button>
-</nav>
 <div id="loading">Loading cans…</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -116,6 +145,7 @@ function go(i) {
   cur = Math.max(0, Math.min(N - 1, i));
   slides.forEach((s, k) => s.classList.toggle('on', k === cur));
   document.getElementById('count').textContent = `${cur + 1} / ${N}`;
+  requestAnimationFrame(() => typeof alignCaps === 'function' && alignCaps());
   // load this slide's cans and the next one's ahead of time (after the module has finished starting up)
   setTimeout(() => { prepare(cur); prepare(cur + 1); }, 0);
   slides.forEach((s, k) => s.querySelectorAll('video').forEach(v => {
@@ -139,7 +169,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'f' || e.key === 'F') document.getElementById('full').click();
 });
 // click the slide (outside a live can) to advance; the controls hide while presenting
-document.getElementById('stage').addEventListener('click', e => { if (!e.target.closest('.live')) go(cur + 1); });
+document.getElementById('stage').addEventListener('click', e => { if (!e.target.closest('.live, .nav')) go(cur + 1); });
 let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
 addEventListener('pointermove', wake); wake();
 go(fromHash());
@@ -159,9 +189,9 @@ function makeView(box) {
   const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(0.9, 0.2, 0.8); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xdfe6ff, 0.35); rim.position.set(0, 0.4, -1.2); scene.add(rim);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 50);
-  const v = { box, canvas, renderer, scene, camera, update: () => {} };
+  const v = { box, canvas, renderer, scene, camera, update: () => {} }; box._view = v;
   const fit = () => { const r = box.getBoundingClientRect(); if (!r.width) return;
-    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); v.frame?.(); };
+    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); v.frame?.(); requestAnimationFrame(alignCaps); };
   new ResizeObserver(fit).observe(box); v.fit = fit;
   box.addEventListener('pointerdown', () => box.classList.add('touched'));
   return v;
@@ -172,7 +202,23 @@ function distFor(cam, w, h, margin) {
   return Math.max(h / 2 / Math.tan(vf / 2), w / 2 / Math.tan(hf / 2)) * margin;
 }
 
-/* ---------- single cans: full 3D, turntable (clockwise from above) ---------- */
+// Page Y of a point in a view (used to line captions up with the bottom of the cans)
+function screenY(v, p) {
+  v.camera.updateMatrixWorld(); const q = p.clone().project(v.camera), r = v.box.getBoundingClientRect();
+  return r.top + (1 - (q.y + 1) / 2) * r.height;
+}
+function alignCaps() {
+  const st = document.getElementById('stage').getBoundingClientRect(); if (!st.height) return;
+  for (const s of slides) {
+    const bottoms = [...s.querySelectorAll('.live')].map(b => b._view?.bottom?.() ?? (b.classList.contains('digital') ? b.getBoundingClientRect().top + b.getBoundingClientRect().height * 0.963 : null)).filter(y => y != null);
+    if (!bottoms.length) continue;
+    const y = Math.max(...bottoms);
+    s.querySelectorAll('.cap[data-align=cans]').forEach(c => c.style.bottom = ((st.bottom - y) / st.height * 100).toFixed(2) + '%');
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(alignCaps));
+
+/* ---------- single cans: full 3D, drag to turn and zoom ---------- */
 const loader = new GLTFLoader();
 const views = [];
 async function singleCan(box) {
@@ -183,11 +229,12 @@ async function singleCan(box) {
   const H = 0.1222;
   const controls = new OrbitControls(v.camera, v.canvas); controls.enableDamping = true; controls.enablePan = false;
   controls.minDistance = 0.15; controls.maxDistance = 1.2;
-  v.frame = () => { const d = distFor(v.camera, 0.075, H, 1.6); v.camera.position.set(0, H * 0.5 + d * 0.06, d); controls.target.set(0, H * 0.5, 0); controls.update(); };
+  v.frame = () => { const d = distFor(v.camera, 0.078, H, 1.12); v.camera.position.set(0, H * 0.5 + d * 0.06, d); controls.target.set(0, H * 0.5, 0); controls.update(); };
+  v.bottom = () => screenY(v, new THREE.Vector3(0, 0, 0.033));
   v.fit();
   let spin = 0, holding = false;
   controls.addEventListener('start', () => holding = true); controls.addEventListener('end', () => holding = false);
-  v.update = dt => { if (!holding && !reduce) { spin -= dt * 2 * Math.PI / SECONDS_PER_TURN; pivot.rotation.y = spin; } controls.update(); };
+  v.update = () => controls.update();          // no auto-spin: the can stays put until someone drags it
   views.push(v);
 }
 
@@ -222,7 +269,9 @@ async function wall(box) {
   await Promise.all(jobs);
   const Wd = spec.cols * D, Ht = (spec.rows - 1) * P + 122.2 * MM, target = new THREE.Vector3(0, Ht / 2, 0);
   let dist = 1;
-  v.frame = () => { dist = distFor(v.camera, Wd, Ht, 1.12); };
+  v.frame = () => { dist = distFor(v.camera, Wd, Ht, 1.06);
+    v.camera.position.set(target.x, target.y, dist); v.camera.lookAt(target); v.camera.updateMatrixWorld(); };
+  v.bottom = () => screenY(v, new THREE.Vector3(0, 0, 0.033));
   v.fit();
   // look-around: the pointer leans the view up to ±14° sideways and ±7° up/down; it eases back to straight on
   let tx = 0, ty = 0, ax = 0, ay = 0, drag = null;
