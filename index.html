@@ -41,6 +41,7 @@ body { background: var(--bg); color: var(--fg); overflow: hidden; font-family: v
 .vbtn { position: absolute; left: 50%; bottom: .2%; transform: translateX(-50%); font: 500 .74cqw/1 var(--mono); letter-spacing: .12em;
   text-transform: uppercase; color: var(--dim); background: none; border: 0; padding: .4em .6em; cursor: pointer; z-index: 1; }
 .vbtn:hover, .vbtn[aria-pressed="true"] { color: var(--fg); }
+.vbtn.label { pointer-events: none; cursor: default; }   /* the single cans' "Drag" note, same look as Pause */
 .vbtn:focus-visible, .vbtn[aria-pressed="true"] { opacity: 1; }
 .vbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .live canvas { touch-action: none; cursor: grab; }
@@ -73,8 +74,8 @@ body.idle .nav { opacity: 0; }
     <!-- Slides 3–5: cans as tall as the slide allows (below the title, above the page number); quote columns
          sit between the cans with their last line level with the bottom of the cans (bottom: 7.3%). -->
     <section class="slide" data-n="3" aria-label="Slide 3, single can"><img src="slides/slide-3.png?v=3" alt="Single can.">
-      <div class="live" data-kind="can" data-tex="labels/get-it" data-start="0.18" style="left:4.38%;top:11.1%;width:26%;height:84.7%"></div>
-      <div class="live" data-kind="can" data-tex="labels/who-sold-out" data-start="0.18" style="left:69.62%;top:11.1%;width:26%;height:84.7%"></div>
+      <div class="live" data-kind="can" data-tex="labels/get-it" data-start="0.18" style="left:4.38%;top:11.1%;width:26%;height:84.7%"><span class="vbtn label" aria-hidden="true">Drag</span></div>
+      <div class="live" data-kind="can" data-tex="labels/who-sold-out" data-start="0.18" style="left:69.62%;top:11.1%;width:26%;height:84.7%"><span class="vbtn label" aria-hidden="true">Drag</span></div>
       <div class="cap" data-align="cans" style="left:33%;bottom:7.3%;width:16%">
         <h3>Get it.</h3>
         <p>Kornbluh, Immediacy, or The Style of Too Late Capitalism</p>
