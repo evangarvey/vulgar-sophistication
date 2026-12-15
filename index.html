@@ -70,6 +70,14 @@ body.idle .nav { opacity: 0; }
 .nav .dot { color: var(--line); }
 #loading { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   font-size: 11px; color: var(--dim); letter-spacing: .08em; }
+/* slide 5: shelf photo behind the arrays (the slide image is screened over it, so its black drops out and the title stays) */
+.shelf { position: absolute; inset: 0; display: none; overflow: hidden; }
+.has-shelf { isolation: isolate; }
+.has-shelf .shelf { display: block; }
+.shelf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.shelf::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3) 16%, rgba(0,0,0,.3) 66%, rgba(0,0,0,.72) 80%, rgba(0,0,0,.72)); }
+.has-shelf > img { mix-blend-mode: screen; }
 @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@400;700&display=swap">
@@ -110,6 +118,8 @@ body.idle .nav { opacity: 0; }
         <p>It’s easier to imagine the end of the world than the end of capitalism.</p>
         <p>Curley, “Socialist Realism and Richter’s Third Way”</p>
         <p>“...both use the encryption of myth to naturalize ideology. The body of Lenin, the ultimate embodiment of the revolution on view in Red Square, was therefore never allowed to decompose.”</p>
+        <p>Peter Plagens, “Two Pops: Edward Ruscha and Wayne Thiebaud,” Artforum 38, no. 10 (Summer 2000)</p>
+        <p>[PASTE PLAGENS QUOTE]</p>
       </div>
       <button class="unrolled" style="left:51%;top:12.5%;width:16%" aria-label="Enlarge the unrolled label: who acquired your taste?"><img src="unrolled/who-acquired-your-taste.webp" alt="Unrolled label: who acquired your taste?"></button>
       <div class="cap right" data-align="cans" style="left:51%;bottom:7.3%;width:16%">
@@ -118,7 +128,10 @@ body.idle .nav { opacity: 0; }
         <p>“Ideally you just get a selection of perpetually ’good enough’ options. Taste is not something you cultivate through a process of education and experiment. It is something that happens to you.”</p>
       </div>
     </section>
-    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays"><img src="slides/slide-5.png?v=3" alt="Stacked arrays.">
+    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays">
+      <!-- supermarket shelf behind the arrays; only shown once images/shelf.jpg has loaded, otherwise the slide stays black -->
+      <div class="shelf" aria-hidden="true"><img src="images/shelf.jpg" alt=""></div>
+      <img src="slides/slide-5.png?v=3" alt="Stacked arrays.">
       <!-- the wide 4 × 2 wall with its caption underneath; the tall 2 × 3 tower full height, its caption level with its bottom -->
       <div class="live" data-kind="wall" data-wall="better" style="left:4.38%;top:11.1%;width:40.4%;height:62.3%"></div>
       <div class="live" data-kind="wall" data-wall="pack" style="left:77.9%;top:11.1%;width:17.7%;height:80.5%"></div>
@@ -135,7 +148,9 @@ body.idle .nav { opacity: 0; }
         <p>”The bearers of the ornaments are the masses... Only as parts of a mass, not as individuals who believe themselves to be formed from within, are human beings components of a pattern.”</p>
       </div>
     </section>
-    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible."></section>
+    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible.">
+      <div class="cap" style="left:7.07%;top:95%;white-space:nowrap"><p>Can a critique of consumption be consumed, and could that change how we consume?</p></div>
+    </section>
     <nav class="nav" aria-label="Slides">
       <button id="prev" aria-label="Previous slide">←</button>
       <span class="count" id="count">1 / 6</span>
@@ -208,17 +223,21 @@ zoom.addEventListener('click', unzoom);
 let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
 addEventListener('pointermove', wake); wake();
 go(fromHash());
+// slide 5's shelf photo: shown only if images/shelf.jpg loads; if it's missing the slide keeps its black background
+const shelf = document.querySelector('.shelf img');
+const showShelf = () => shelf.naturalWidth && shelf.closest('.slide').classList.add('has-shelf');
+if (shelf.complete) showShelf(); else shelf.addEventListener('load', showShelf);
 
 /* ---------- shared 3D setup ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SECONDS_PER_TURN = 8;
 const DIGITAL_SPEED = 0.75;          // digital labels scroll a little slower than the rendered loop
-function makeView(box) {
+function makeView(box, clear = false) {     // clear: transparent background (the stacked arrays, over the shelf photo)
   const canvas = document.createElement('canvas'); box.prepend(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: clear });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+  const scene = new THREE.Scene(); if (!clear) scene.background = new THREE.Color(0x000000);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
   const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-0.6, 0.9, 1.1); scene.add(key);
@@ -347,7 +366,7 @@ async function digitalCan(box) {
 /* ---------- stacked arrays: built from each can's wrap; you can lean around a little, it always comes back to the front ---------- */
 const WALLS = { pack: { cols: 2, rows: 3 }, better: { cols: 4, rows: 2 } };
 async function wall(box) {
-  const v = makeView(box), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
+  const v = makeView(box, true), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
   const D = 66.2 * MM, P = (122.2 - 0.8) * MM;
   const jobs = [];
   for (let r = 1; r <= spec.rows; r++) for (let c = 1; c <= spec.cols; c++) {
