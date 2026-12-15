@@ -70,17 +70,19 @@ body.idle .nav { opacity: 0; }
 .nav .dot { color: var(--line); }
 #loading { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   font-size: 11px; color: var(--dim); letter-spacing: .08em; }
-/* slide 5: shelf photo behind the arrays (the slide image is screened over it, so its black drops out and the title stays) */
-.shelf { position: absolute; inset: 0; display: none; overflow: hidden; }
-.has-shelf { isolation: isolate; }
-.has-shelf .shelf { display: block; }
-.shelf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.shelf::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.3) 16%, rgba(0,0,0,.3) 66%, rgba(0,0,0,.72) 80%, rgba(0,0,0,.72)); }
-.has-shelf > img { mix-blend-mode: screen; }
+/* slide 6, stacked arrays on shelf: the shelf photos full-bleed (side by side, or a grid if there are more than three),
+   with a live title and page number set to match the ones printed on the other slides */
+.shelves { position: absolute; inset: 0; display: grid; gap: .3cqw; background: #000; }
+.shelves img { width: 100%; height: 100%; object-fit: cover; display: block; min-width: 0; min-height: 0; }
+.shelves::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0) 15%, rgba(0,0,0,0) 90%, rgba(0,0,0,.35)); }
+.stitle { position: absolute; left: 0; right: 0; top: 3.51%; margin: 0; text-align: center; color: #fff;
+  font: 300 3.21cqw/1 "Space Grotesk", "Helvetica Neue", Arial, sans-serif; text-transform: uppercase; letter-spacing: -.055em; }
+.pnum { position: absolute; right: 2.135%; top: 96.68%; color: #fff; font: 400 1.079cqw/1 "Space Grotesk", "Helvetica Neue", Arial, sans-serif; }
+.pnum.cover { background: #000; padding: .3em .4em; margin: -.3em -.4em 0 0; }
 @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; } }
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@300;400;700&display=swap">
 
 </head>
 <body>
@@ -126,10 +128,7 @@ body.idle .nav { opacity: 0; }
         <p>“Ideally you just get a selection of perpetually ’good enough’ options. Taste is not something you cultivate through a process of education and experiment. It is something that happens to you.”</p>
       </div>
     </section>
-    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays">
-      <!-- supermarket shelf behind the arrays; only shown once images/shelf.jpg has loaded, otherwise the slide stays black -->
-      <div class="shelf" aria-hidden="true"><img src="images/shelf.jpg" alt=""></div>
-      <img src="slides/slide-5.png?v=3" alt="Stacked arrays.">
+    <section class="slide" data-n="5" aria-label="Slide 5, stacked arrays"><img src="slides/slide-5.png?v=3" alt="Stacked arrays.">
       <!-- the wide 4 × 2 wall with its caption underneath; the tall 2 × 3 tower full height, its caption level with its bottom -->
       <div class="live" data-kind="wall" data-wall="better" style="left:4.38%;top:11.1%;width:40.4%;height:62.3%"></div>
       <div class="live" data-kind="wall" data-wall="pack" style="left:77.9%;top:11.1%;width:17.7%;height:80.5%"></div>
@@ -146,12 +145,18 @@ body.idle .nav { opacity: 0; }
         <p>”The bearers of the ornaments are the masses... Only as parts of a mass, not as individuals who believe themselves to be formed from within, are human beings components of a pattern.”</p>
       </div>
     </section>
-    <section class="slide" data-n="6" aria-label="Slide 6, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible.">
+    <section class="slide" data-n="6" aria-label="Slide 6, stacked arrays on shelf">
+      <div class="shelves" id="shelves"></div>
+      <h2 class="stitle">Stacked arrays on shelf</h2>
+      <span class="pnum" aria-hidden="true">6</span>
+    </section>
+    <section class="slide" data-n="7" aria-label="Slide 7, conclusion"><img src="slides/slide-6.jpg?v=3" alt="Conclusion: Jacques Rancière, Art of the Possible.">
+      <span class="pnum cover" aria-hidden="true">7</span>
       <div class="cap" style="left:7.07%;top:95%;white-space:nowrap"><p>Can a critique of consumption be consumed, and could that change how we consume?</p></div>
     </section>
     <nav class="nav" aria-label="Slides">
       <button id="prev" aria-label="Previous slide">←</button>
-      <span class="count" id="count">1 / 6</span>
+      <span class="count" id="count">1 / 7</span>
       <button id="next" aria-label="Next slide">→</button>
       <span class="dot" aria-hidden="true">·</span>
       <button id="full">Full screen</button>
@@ -221,21 +226,29 @@ zoom.addEventListener('click', unzoom);
 let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
 addEventListener('pointermove', wake); wake();
 go(fromHash());
-// slide 5's shelf photo: shown only if images/shelf.jpg loads; if it's missing the slide keeps its black background
-const shelf = document.querySelector('.shelf img');
-const showShelf = () => shelf.naturalWidth && shelf.closest('.slide').classList.add('has-shelf');
-if (shelf.complete) showShelf(); else shelf.addEventListener('load', showShelf);
+// slide 6: show images/shelf-1.jpg, shelf-2.jpg, … — as many as exist, side by side (more than three make a grid)
+(async () => {
+  const box = document.getElementById('shelves'), found = [];
+  for (let i = 1; i <= 9; i++) {
+    const img = new Image(); img.src = `images/shelf-${i}.jpg`; img.alt = 'Stacked arrays on shelf.';
+    if (!await img.decode().then(() => true, () => false)) break;
+    found.push(img);
+  }
+  const n = found.length, cols = n <= 3 ? n : n === 4 ? 2 : 3;
+  if (n) box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  box.append(...found);
+})();
 
 /* ---------- shared 3D setup ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SECONDS_PER_TURN = 8;
 const DIGITAL_SPEED = 0.75;          // digital labels scroll a little slower than the rendered loop
-function makeView(box, clear = false) {     // clear: transparent background (the stacked arrays, over the shelf photo)
+function makeView(box) {
   const canvas = document.createElement('canvas'); box.prepend(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: clear });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
-  const scene = new THREE.Scene(); if (!clear) scene.background = new THREE.Color(0x000000);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
   const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-0.6, 0.9, 1.1); scene.add(key);
@@ -364,7 +377,7 @@ async function digitalCan(box) {
 /* ---------- stacked arrays: built from each can's wrap; you can lean around a little, it always comes back to the front ---------- */
 const WALLS = { pack: { cols: 2, rows: 3 }, better: { cols: 4, rows: 2 } };
 async function wall(box) {
-  const v = makeView(box, true), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
+  const v = makeView(box), spec = WALLS[box.dataset.wall], grp = new THREE.Group(); v.scene.add(grp);
   const D = 66.2 * MM, P = (122.2 - 0.8) * MM;
   const jobs = [];
   for (let r = 1; r <= spec.rows; r++) for (let c = 1; c <= spec.cols; c++) {
